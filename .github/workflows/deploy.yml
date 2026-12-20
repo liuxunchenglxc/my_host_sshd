@@ -1,0 +1,90 @@
+name: Build and Deploy Python Dependencies
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'requirements.txt'
+      - '.github/workflows/deploy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-python-dependencies
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: '3.13.14'
+  REQUIREMENTS_FILE: 'requirements.txt'
+  REMOTE_DIR: '/home/container/github/my_host_sshd'
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential \
+            python3-dev \
+            libkrb5-dev \
+            libffi-dev \
+            libssl-dev
+          sudo rm -rf /var/lib/apt/lists/*
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -U --prefix .local -r "${REQUIREMENTS_FILE}"
+
+      - name: Check installed packages
+        run: |
+          find .local -maxdepth 5 -type f | sort | head -200
+          test -d ".local/lib/python3.13/site-packages"
+
+      - name: Install SFTP client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends sshpass
+          sudo rm -rf /var/lib/apt/lists/*
+
+      - name: Deploy through SFTP
+        env:
+          SFTP_HOST: ${{ vars.SFTP_HOST }}
+          SFTP_PORT: ${{ vars.SFTP_PORT }}
+          SFTP_USER: ${{ vars.SFTP_USER }}
+          SFTP_PASSWORD: ${{ secrets.SFTP_PASSWORD }}
+        run: |
+          set -euo pipefail
+
+          test -n "$SFTP_HOST"
+          test -n "$SFTP_PORT"
+          test -n "$SFTP_USER"
+          test -n "$SFTP_PASSWORD"
+
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' '[uk1-f02.theberryhost.com]:2022 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINxLk4kPpbHL63xuG9Cq5QjwcgXUTS7q5j0hgEAodHtp' > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+          sshpass -e sftp \
+            -P "$SFTP_PORT" \
+            -oBatchMode=no \
+            -oStrictHostKeyChecking=yes \
+            -b - "$SFTP_USER@$SFTP_HOST" <<EOF
+          -mkdir $REMOTE_DIR
+          put -R .local $REMOTE_DIR/
+          EOF
