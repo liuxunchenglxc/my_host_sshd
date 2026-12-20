@@ -19,7 +19,7 @@ concurrency:
 env:
   PYTHON_VERSION: '3.13.14'
   REQUIREMENTS_FILE: 'requirements.txt'
-  REMOTE_DIR: '/home/container/github/my_host_sshd'
+  REMOTE_DIR: '/home/container'
 
 jobs:
   build-and-deploy:
