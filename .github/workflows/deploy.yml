@@ -19,7 +19,6 @@ concurrency:
 env:
   PYTHON_VERSION: '3.13.14'
   REQUIREMENTS_FILE: 'requirements.txt'
-  REMOTE_DIR: '/home/container'
 
 jobs:
   build-and-deploy:
@@ -84,6 +83,5 @@ jobs:
             -oBatchMode=no \
             -oStrictHostKeyChecking=yes \
             -b - "$SFTP_USER@$SFTP_HOST" <<EOF
-          -mkdir $REMOTE_DIR
-          put -R .local $REMOTE_DIR/
+          put -R .local /
           EOF
