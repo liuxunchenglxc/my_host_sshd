@@ -65,14 +65,14 @@ jobs:
           SFTP_HOST: ${{ vars.SFTP_HOST }}
           SFTP_PORT: ${{ vars.SFTP_PORT }}
           SFTP_USER: ${{ vars.SFTP_USER }}
-          SFTP_PASSWORD: ${{ secrets.SFTP_PASSWORD }}
+          SSHPASS: ${{ secrets.SFTP_PASSWORD }}
         run: |
           set -euo pipefail
 
           test -n "$SFTP_HOST"
           test -n "$SFTP_PORT"
           test -n "$SFTP_USER"
-          test -n "$SFTP_PASSWORD"
+          test -n "$SSHPASS"
 
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
